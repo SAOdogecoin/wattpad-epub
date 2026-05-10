@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>WattpadtoEpub</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23f4622a'/><text y='72' x='50' text-anchor='middle' font-size='60' fill='white'>📖</text></svg>"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --org:#f4622a;--org-h:#e05520;--org-s:rgba(244,98,42,.1);
+  --ok:#16a34a;--err:#dc2626;--warn:#d97706;
+  --fg:#1c1917;--sub:#78716c;--border:#e7e5e4;--card:#fff;--bg:#fafaf9;
+  --r:8px;--nav:58px;--sb:300px;
+}
+html,body{height:100%;height:-webkit-fill-available;overflow:hidden}
+body{font-family:'Nunito',-apple-system,sans-serif;color:var(--fg);background:var(--bg);font-size:14px;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#d6d3d1;border-radius:9px}
+
+.app{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ─── SIDEBAR ─── */
+.sidebar{width:var(--sb);flex-shrink:0;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+.sb-top{padding:16px 14px 0;flex-shrink:0}
+.logo-row{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.logo-icon{width:30px;height:30px;background:var(--org);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:15px;height:15px;fill:#fff}
+.logo-name{font-size:14px;font-weight:800;color:var(--fg);letter-spacing:-.02em}
+.logo-name em{color:var(--sub);font-style:normal}
+
+/* Folder zone */
+.folder-zone{margin-bottom:14px}
+.folder-btn-row{display:flex;gap:10px;align-items:center}
+.btn-pick{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--org);color:#fff;border:none;border-radius:99px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s;flex-shrink:0}
+.btn-pick:hover{background:var(--org-h)}
+.btn-pick svg{width:13px;height:13px;fill:none;stroke:#fff}
+.folder-hint{font-size:11.5px;color:var(--sub);line-height:1.4}
+.btn-open-folder{display:none;align-items:center;gap:5px;padding:7px 12px;background:var(--bg);border:1.5px solid var(--border);border-radius:99px;font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-open-folder:hover{border-color:var(--org);color:var(--org)}
+.btn-open-folder svg{width:12px;height:12px;stroke:currentColor;fill:none}
+.btn-open-folder.show{display:flex}
+.folder-ok{display:none;align-items:center;gap:4px;font-size:11px;color:var(--ok);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder-ok.show{display:flex}
+.folder-ok svg{width:11px;height:11px;stroke:var(--ok);fill:none;flex-shrink:0}
+.no-folder-banner{display:none}
+/* Shared folder prompt bar */
+.folder-prompt{display:none;align-items:center;gap:10px;padding:10px 16px;background:#fff7ed;border-bottom:1px solid #fed7aa;flex-shrink:0}
+.folder-prompt.show{display:flex}
+.folder-prompt svg{width:16px;height:16px;stroke:#ea580c;fill:none;flex-shrink:0}
+.folder-prompt-text{flex:1;font-size:12px;color:#92400e;font-weight:600}
+.folder-prompt-btn{padding:6px 14px;background:var(--org);color:#fff;border:none;border-radius:99px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.folder-prompt-btn:hover{background:var(--org-h)}
+
+.sb-body{flex:1;overflow:hidden;padding:0 14px 14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.slabel{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--fg);margin-bottom:6px}
+.dl-status{display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#ea580c;margin-bottom:8px}
+.dl-status.on{display:flex}
+.spulse{width:5px;height:5px;border-radius:50%;background:#ea580c;animation:pulse 1.3s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.dl-ta{width:100%;min-height:90px;resize:vertical;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r);padding:9px 11px;font-family:inherit;font-size:12px;color:var(--fg);outline:none;line-height:1.65;transition:border-color .15s;margin-top:12px}
+.dl-ta::placeholder{color:#a8a29e}
+.dl-ta:focus{border-color:var(--org);box-shadow:0 0 0 3px var(--org-s)}
+.dl-row{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.dl-cnt{font-size:11px;color:var(--fg)}
+.btn-dl{display:flex;align-items:center;gap:5px;padding:10px 20px;background:var(--org);color:#fff;border:none;border-radius:99px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;min-height:44px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn-dl:hover{background:var(--org-h)}
+.btn-dl:active{background:var(--org-h);transform:scale(.97)}
+.btn-dl.addmore{background:var(--fg)}.btn-dl.addmore:hover{background:#333}
+.btn-dl svg{width:13px;height:13px;stroke:#fff;fill:none;flex-shrink:0}
+
+/* Queue */
+.qwrap{display:none;flex-direction:column;flex:1;min-height:0}
+.qwrap.on{display:flex}
+.q-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-shrink:0}
+.q-btns{display:flex;gap:4px}
+.qbtn{background:none;border:none;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;padding:8px 12px;border-radius:99px;min-height:36px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.qbtn-cancel{color:var(--err)}.qbtn-cancel:hover{background:rgba(220,38,38,.08)}
+.qbtn-clear{color:var(--fg)}.qbtn-clear:hover{color:var(--org)}
+.q-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.qjob{padding:7px 0;border-bottom:1px solid var(--border)}
+.qjob:last-child{border-bottom:none}
+.qjob-row{display:flex;align-items:flex-start;gap:6px}
+.qjob-name{flex:1;font-size:10.5px;color:var(--fg);line-height:1.4;word-break:break-word}
+.bs{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;white-space:nowrap;flex-shrink:0;margin-top:1px}
+.bsdot{width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0}
+.bs-done{color:var(--ok)}.bs-err{color:var(--err)}.bs-q,.bs-skip,.bs-can{color:var(--sub)}
+.bs-dl,.bs-exp{color:#ea580c}
+.bs-dl .bsdot,.bs-exp .bsdot{animation:pulse 1.2s infinite}
+.qjob-err{font-size:10px;color:var(--err);margin-top:3px;line-height:1.4}
+.qbar{height:2px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:4px}
+.qbar-fill{height:100%;border-radius:99px;background:var(--org);transition:width .4s}
+
+/* ─── MAIN ─── */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:var(--card);flex-shrink:0;border-bottom:1px solid var(--border)}
+.topbar-r1{height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.app-title{font-size:22px;font-weight:900;color:var(--fg);letter-spacing:-.04em;line-height:1;font-family:'Nunito',sans-serif}
+.ttab-group{display:none;align-items:center;gap:2px}
+.ttab-icon{width:44px;height:44px;border:none;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:10px;position:relative;transition:color .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ttab-icon.active{color:var(--org)}
+.ttab-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ttab-dl-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.lib-badge{position:absolute;top:4px;right:4px;min-width:14px;height:14px;background:var(--org);color:#fff;font-size:8px;font-weight:800;border-radius:99px;padding:0 3px;line-height:14px;text-align:center;display:none;pointer-events:none}
+.topbar-r2{padding:0 12px 11px;display:flex;align-items:center;gap:8px}
+.r2-lib{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.r2-dl{display:none;align-items:center;gap:8px}
+.dl-folder-pill{background:var(--org);border-color:var(--org);color:#fff}
+.dl-folder-pill:hover{background:#c2410c;border-color:#c2410c;color:#fff}
+.lib-search{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:99px;font-family:inherit;font-size:13px;color:var(--fg);padding:7px 14px;outline:none;transition:all .15s;min-width:0}
+.lib-search:focus{border-color:var(--org);box-shadow:0 0 0 3px var(--org-s)}
+.lib-search::placeholder{color:#a8a29e}
+.topbar-btn{display:flex;align-items:center;gap:4px;padding:7px 12px;border:1.5px solid var(--border);border-radius:99px;background:none;font-family:inherit;font-size:12px;font-weight:700;color:var(--fg);cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0;min-height:40px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.topbar-btn:hover{border-color:var(--org);color:var(--org)}
+.topbar-btn:active{border-color:var(--org);color:var(--org);transform:scale(.96)}
+.topbar-btn svg{width:12px;height:12px;stroke:currentColor;fill:none}
+.topbar-btn.active{background:var(--org);border-color:var(--org);color:#fff}
+
+/* Select toolbar */
+.select-bar{display:none;height:44px;background:#fff7ed;border-bottom:1px solid #fed7aa;padding:0 16px;align-items:center;gap:8px;flex-shrink:0}
+.select-bar.on{display:flex}
+.sel-count{font-size:13px;font-weight:700;color:#92400e;flex:1}
+.sel-btn{padding:6px 14px;border-radius:99px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all .15s}
+.sel-all{background:none;color:var(--fg);border:1.5px solid var(--border)}
+.sel-del{background:var(--err);color:#fff}
+.sel-cancel{background:none;color:var(--sub);border:1.5px solid var(--border)}
+
+.view{display:none;flex:1;overflow-y:auto;flex-direction:column}
+.view.active{display:flex}
+
+/* Continue Reading */
+.cr-section{padding:18px 16px 0;flex-shrink:0}
+.cr-label{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--fg);margin-bottom:10px}
+.cr-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.cr-strip::-webkit-scrollbar{display:none}
+.cr-book{flex-shrink:0;width:72px;cursor:pointer}
+.cr-cover{width:72px;height:108px;border-radius:7px;object-fit:cover;display:block;transition:transform .18s;background:#e7e5e4}
+.cr-book:hover .cr-cover,.cr-book:active .cr-cover{transform:scale(1.04)}
+.cr-ph{width:72px;height:108px;border-radius:7px;background:linear-gradient(135deg,#f0ede9,#e7e5e4);display:flex;align-items:center;justify-content:center;transition:transform .18s}
+.cr-book:hover .cr-ph,.cr-book:active .cr-ph{transform:scale(1.04)}
+.cr-ph svg{width:22px;height:22px;stroke:#c8bdb8;fill:none}
+.cr-name{font-size:9.5px;font-weight:700;color:var(--fg);margin-top:5px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* Grid */
+.lib-body{flex:1;padding:16px}
+.cov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px}
+.book-card{cursor:pointer;position:relative;user-select:none}
+.book-cover{width:100%;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:#e7e5e4;display:block;transition:all .2s}
+.book-ph{width:100%;aspect-ratio:2/3;border-radius:8px;background:linear-gradient(135deg,var(--org-s),#f0ede9);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.book-ph svg{width:28px;height:28px;stroke:#c8bdb8;fill:none}
+.book-card:not(.sel-mode):hover .book-cover,
+.book-card:not(.sel-mode):active .book-cover,
+.book-card:not(.sel-mode):hover .book-ph,
+.book-card:not(.sel-mode):active .book-ph{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.book-info{margin-top:7px}
+.book-title{font-size:11px;font-weight:700;color:var(--fg);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.book-author{font-size:10px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-missing{font-size:9px;font-weight:700;color:var(--warn);margin-top:2px}
+.book-del{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:2}
+.book-del svg{width:10px;height:10px;stroke:#fff;fill:none}
+@media(hover:hover){.book-card:hover .book-del{opacity:1}}
+@media(hover:none){.book-del{opacity:.8}}
+.book-check{position:absolute;top:7px;left:7px;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.2);display:none;align-items:center;justify-content:center;z-index:2;transition:all .15s}
+.book-check svg{width:11px;height:11px;stroke:#fff;fill:none;display:none}
+.book-card.sel-mode .book-del{display:none}
+.book-card.sel-mode .book-check{display:flex}
+.book-card.sel-mode.selected .book-cover,.book-card.sel-mode.selected .book-ph{opacity:.6}
+.book-card.sel-mode.selected .book-check{background:var(--org);border-color:var(--org)}
+.book-card.sel-mode.selected .book-check svg{display:block}
+.book-card.missing .book-cover,.book-card.missing .book-ph{opacity:.4;filter:grayscale(.5)}
+
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px;text-align:center}
+.empty-icon svg{width:44px;height:44px;stroke:#d6d3d1;fill:none}
+.empty-title{font-size:15px;font-weight:700;color:var(--fg)}
+.empty-sub{font-size:13px;color:var(--sub);max-width:260px;line-height:1.5}
+
+/* ─── READER ─── */
+.reader-overlay{position:fixed;inset:0;background:#fff;z-index:100;display:flex;flex-direction:column}
+.reader-overlay.hidden{display:none}
+.reader-top{height:50px;background:var(--card);display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.reader-back{display:flex;align-items:center;gap:4px;background:none;border:none;font-family:inherit;font-size:13px;font-weight:700;color:var(--fg);cursor:pointer;padding:6px 10px;border-radius:99px;transition:all .15s;flex-shrink:0}
+.reader-back svg{width:14px;height:14px;stroke:currentColor;fill:none}
+.reader-meta{flex:1;min-width:0;text-align:center}
+.reader-title-txt{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-author-txt{font-size:10px;color:var(--sub)}
+.reader-nav{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.reader-btn{width:44px;height:44px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--fg);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.reader-btn:hover,.reader-btn:active{border-color:var(--org);color:var(--org)}
+.reader-btn svg{width:15px;height:15px;stroke:currentColor;fill:none}
+.reader-loc{font-size:11px;font-weight:700;color:var(--sub);min-width:48px;text-align:center;background:none;border:1.5px solid var(--border);border-radius:99px;padding:5px 11px;cursor:pointer;font-family:inherit;transition:all .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;white-space:nowrap}
+.reader-loc:hover,.reader-loc:active{border-color:var(--org);color:var(--org)}
+/* TOC panel */
+.toc-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;display:none}
+.toc-bg.open{display:block}
+.toc-panel{position:fixed;bottom:0;left:0;right:0;max-height:72vh;background:#fff;border-radius:18px 18px 0 0;z-index:151;display:flex;flex-direction:column;overflow:hidden;transform:translateY(100%);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+.toc-panel.open{transform:translateY(0)}
+.toc-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.toc-title-label{font-size:13px;font-weight:800;color:var(--fg)}
+.toc-close{background:none;border:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);-webkit-tap-highlight-color:transparent}
+.toc-close svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5}
+.toc-list{flex:1;overflow-y:auto;padding:6px 0}
+.toc-item{padding:13px 16px;cursor:pointer;display:flex;align-items:flex-start;gap:12px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .1s}
+.toc-item:active{background:var(--bg)}
+.toc-item.cur{background:#fff7ed}
+.toc-num{font-size:10px;font-weight:700;color:var(--sub);min-width:22px;padding-top:2px;flex-shrink:0}
+.toc-name{font-size:13px;line-height:1.45;flex:1;color:var(--fg)}
+.toc-item.cur .toc-num,.toc-item.cur .toc-name{color:var(--org);font-weight:700}
+.reader-area{flex:1;overflow:hidden}
+.reader-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;color:var(--sub);font-size:14px;font-weight:600}
+.reader-spin{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--org);border-radius:50%;animation:rspin .75s linear infinite;flex-shrink:0}
+@keyframes rspin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.reader-btn{display:none}}
+
+/* FAB — download shortcut */
+.fab-dl{display:none;position:fixed;bottom:22px;right:18px;width:54px;height:54px;border-radius:50%;background:#111;border:none;color:#fff;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:50;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .15s,box-shadow .15s;flex-shrink:0;position:fixed}
+.fab-dl svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
+.fab-dl:active{transform:scale(.92);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fab-pip{position:absolute;top:6px;right:6px;min-width:14px;height:14px;background:var(--org);color:#fff;font-size:8px;font-weight:800;border-radius:99px;padding:0 3px;line-height:14px;text-align:center;display:none}
+@media(max-width:700px){.fab-dl{display:flex}}
+
+/* Modals */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-bg.hidden{display:none}
+.modal{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:340px}
+.modal h3{font-size:16px;font-weight:800;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--sub);line-height:1.55;margin-bottom:20px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.mbtn{padding:9px 18px;border-radius:99px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border:none}
+.mbtn-cancel{background:none;border:1.5px solid var(--border);color:var(--fg)}
+.mbtn-ok{background:var(--org);color:#fff}
+
+/* sb-mob-top removed */
+/* pip on download tab icon */
+.mnav-pip{position:absolute;top:5px;right:5px;min-width:14px;height:14px;background:var(--org);color:#fff;font-size:8px;font-weight:800;border-radius:99px;padding:0 3px;line-height:14px;text-align:center;display:none}
+@media(max-width:700px){
+  .app{flex:1;overflow:hidden;position:relative;min-height:0}
+  .sidebar{position:absolute;inset:0;width:100%;transform:translateX(-100%);z-index:10}
+  .sidebar.mob-on{transform:translateX(0)}
+  .main-area{flex:1;width:100%}
+  .topbar-r1{height:52px;padding:0 14px}
+  .app-title{font-size:19px}
+  .ttab-group{display:flex}
+  .topbar-r2{padding:0 10px 10px;gap:6px}
+  .topbar-btn{padding:7px 10px}
+  .cov-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px}
+  .lib-body{padding:12px}
+  .cr-section{padding:14px 12px 0}
+  .reader-author-txt{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ SHARED TOPBAR — always visible, never moves ═══ -->
+<div class="topbar">
+  <div class="topbar-r1">
+    <span class="app-title">WattpadtoEpub</span>
+    <div class="ttab-group">
+      <button class="ttab-icon" id="ttab-lib" onclick="setTab('library')" title="Library">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="lib-badge" id="lib-badge"></span>
+      </button>
+      <button class="ttab-icon" id="ttab-dl" onclick="setTab('download')" title="Download">
+        <div class="ttab-dl-wrap">
+          <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+          <span class="mnav-pip" id="mnav-pip"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+  <div class="topbar-r2" id="topbar-r2">
+    <!-- Library tab controls -->
+    <div class="r2-lib" id="r2-lib">
+      <input class="lib-search" id="lib-search" placeholder="Search…" oninput="filterBooks()"/>
+      <button class="topbar-btn" onclick="triggerFileOpen()">
+        <svg viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        <span>Open</span>
+      </button>
+      <button class="topbar-btn" id="btn-select" onclick="toggleSelectMode()">
+        <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Select</span>
+      </button>
+      <input type="file" id="epub-file-input" accept=".epub" style="display:none" onchange="onLocalEpubPicked(event)"/>
+    </div>
+    <!-- Download tab controls: folder pill -->
+    <div class="r2-dl" id="r2-dl">
+      <button class="topbar-btn dl-folder-pill" id="btn-open-folder" onclick="folderPillClick()">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span id="folder-btn-name">Download Folder</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SHARED FOLDER PROMPT — shows on both tabs when no folder ═══ -->
+<div class="folder-prompt" id="fp-shared">
+  <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+  <span class="folder-prompt-text">Pick a folder to save &amp; read EPUBs</span>
+  <button class="folder-prompt-btn" onclick="pickFolder()">Pick Folder</button>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <!-- hidden handles for JS refs -->
+    <button id="btn-pick" style="display:none" onclick="pickFolder()"></button>
+    <div id="no-folder-banner" style="display:none"></div>
+
+    <div class="sb-body">
+      <div class="dl-status" id="dl-status">
+        <span class="spulse"></span>
+        <span id="dl-status-txt">Downloading…</span>
+      </div>
+      <div>
+        <textarea class="dl-ta" id="bulk-urls" placeholder="Paste Wattpad URLs — one per line" oninput="onTaInput()"></textarea>
+        <div class="dl-row">
+          <span class="dl-cnt" id="dl-cnt"></span>
+          <button class="btn-dl" id="btn-dl" onclick="startDownload()">
+            <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+            Download
+          </button>
+        </div>
+      </div>
+      <div class="qwrap" id="qwrap">
+        <div class="q-hdr">
+          <span class="slabel">QUEUE</span>
+          <div class="q-btns">
+            <button class="qbtn qbtn-cancel" onclick="cancelAll()">Cancel all</button>
+            <button class="qbtn qbtn-clear" onclick="clearDone()">Clear done</button>
+          </div>
+        </div>
+        <div class="q-list" id="q-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area" id="main-area">
+    <div class="select-bar" id="select-bar">
+      <span class="sel-count" id="sel-count">0 selected</span>
+      <button class="sel-btn sel-all" onclick="selectAll()">All</button>
+      <button class="sel-btn sel-del" onclick="deleteSelected()">Delete</button>
+      <button class="sel-btn sel-cancel" onclick="exitSelectMode()">Cancel</button>
+    </div>
+
+    <div id="vlibrary" class="view active">
+      <div id="cr-wrap"></div>
+      <div id="lib-content">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <div class="empty-title">No books yet</div>
+          <div class="empty-sub">Pick a folder, paste Wattpad URLs, hit Download</div>
+        </div>
+        <div class="lib-body" id="cov-wrap" style="display:none">
+          <div class="cov-grid" id="cov-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- FAB: Download shortcut (mobile only, library tab) -->
+<button class="fab-dl" id="fab-dl" onclick="setTab('download')" title="Download">
+  <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+  <span class="mnav-pip fab-pip" id="fab-pip"></span>
+</button>
+
+<!-- TOC bottom sheet -->
+<div class="toc-bg" id="toc-bg" onclick="closeToc()"></div>
+<div class="toc-panel" id="toc-panel">
+  <div class="toc-hdr">
+    <span class="toc-title-label">Table of Contents</span>
+    <button class="toc-close" onclick="closeToc()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="toc-list" id="toc-list"></div>
+</div>
+
+<!-- Reader -->
+<div class="reader-overlay hidden" id="reader-overlay">
+  <div class="reader-top">
+    <button class="reader-back" onclick="closeReader()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Back
+    </button>
+    <div class="reader-meta">
+      <div class="reader-title-txt" id="reader-title"></div>
+      <div class="reader-author-txt" id="reader-author"></div>
+    </div>
+    <div class="reader-nav">
+      <button class="reader-btn" onclick="readerPrev()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button class="reader-loc" id="reader-loc" onclick="openToc()">—</button>
+      <button class="reader-btn" onclick="readerNext()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+  </div>
+  <div class="reader-area" id="reader-area"></div>
+</div>
+
+<!-- Redownload modal -->
+<div class="modal-bg hidden" id="redown-modal">
+  <div class="modal">
+    <h3>File not found in folder</h3>
+    <p id="redown-msg">This EPUB is missing from your folder. Re-download it?</p>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="mbtn mbtn-ok" onclick="confirmRedown()">Re-download</button>
+    </div>
+  </div>
+</div>
+
+<!-- Folder info modal -->
+<div class="modal-bg hidden" id="folder-modal">
+  <div class="modal">
+    <h3>Download Folder</h3>
+    <p id="folder-modal-msg">Your EPUBs are saved in this folder on your device.</p>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="document.getElementById('folder-modal').classList.add('hidden')">Close</button>
+      <button class="mbtn mbtn-ok" onclick="pickFolder();document.getElementById('folder-modal').classList.add('hidden')">Change Folder</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ─── IndexedDB — metadata only, no binary ─────────────────────────────────────
+const IDB = {
+  db: null,
+  async init() {
+    return new Promise((res,rej) => {
+      const r = indexedDB.open('wattpad-dl',5);
+      r.onupgradeneeded = e => {
+        const db = e.target.result;
+        for (const n of [...db.objectStoreNames]) db.deleteObjectStore(n);
+        db.createObjectStore('books', {keyPath:'url'});
+        db.createObjectStore('handles');
+        db.createObjectStore('epubCache', {keyPath:'filename'});
+      };
+      r.onsuccess = e => { this.db=e.target.result; res(); };
+      r.onerror = e => rej(e.target.error);
+    });
+  },
+  _s(s,m){return this.db.transaction(s,m).objectStore(s)},
+  save(b){return new Promise((res,rej)=>{const r=this._s('books','readwrite').put(b);r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+  getAll(){return new Promise((res,rej)=>{const r=this._s('books','readonly').getAll();r.onsuccess=e=>res(e.target.result||[]);r.onerror=e=>rej(e.target.error)})},
+  del(url){return new Promise((res,rej)=>{const r=this._s('books','readwrite').delete(url);r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+  delAll(){return new Promise((res,rej)=>{const r=this._s('books','readwrite').clear();r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+  has(url){return new Promise((res,rej)=>{const r=this._s('books','readonly').count(url);r.onsuccess=e=>res(e.target.result>0);r.onerror=e=>rej(e.target.error)})},
+  get(url){return new Promise((res,rej)=>{const r=this._s('books','readonly').get(url);r.onsuccess=e=>res(e.target.result||null);r.onerror=e=>rej(e.target.error)})},
+  saveHandle(h){return new Promise((res,rej)=>{const r=this._s('handles','readwrite').put(h,'dir');r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+  loadHandle(){return new Promise(res=>{const r=this._s('handles','readonly').get('dir');r.onsuccess=e=>res(e.target.result||null);r.onerror=()=>res(null)})},
+  saveEpub(filename,data){return new Promise((res,rej)=>{const r=this._s('epubCache','readwrite').put({filename,data});r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+  loadEpub(filename){return new Promise(res=>{const r=this._s('epubCache','readonly').get(filename);r.onsuccess=e=>res(e.target.result?.data||null);r.onerror=()=>res(null)})},
+  delEpub(filename){return new Promise((res,rej)=>{const r=this._s('epubCache','readwrite').delete(filename);r.onsuccess=res;r.onerror=e=>rej(e.target.error)})},
+};
+
+// ─── File System Access ───────────────────────────────────────────────────────
+let dirHandle = null;
+const hasFSA = 'showDirectoryPicker' in window;
+
+async function pickFolder() {
+  if (!hasFSA) { alert('Folder access requires Chrome or Edge on desktop.'); return; }
+  try {
+    const h = await window.showDirectoryPicker({mode:'readwrite', startIn:'downloads'});
+    dirHandle = h;
+    await IDB.saveHandle(h);
+    updateFolderUI();
+    await loadLibrary();
+    await scanFolder();
+  } catch(e) { if (e.name!=='AbortError') alert('Could not access folder: '+e.message); }
+}
+
+async function tryRestoreHandle() {
+  if (!hasFSA) return;
+  const h = await IDB.loadHandle();
+  if (!h) return;
+  dirHandle = h;
+  // ONLY queryPermission on page load — requestPermission needs a user gesture.
+  // If 'prompt', permission will be requested on first user interaction (tap).
+  updateFolderUI();
+}
+
+async function ensurePerm() {
+  if (!dirHandle) return false;
+  try {
+    let p = await dirHandle.queryPermission({mode:'readwrite'});
+    if (p !== 'granted') p = await dirHandle.requestPermission({mode:'readwrite'});
+    if (p === 'granted') {
+      // Permission just confirmed via user gesture — refresh _exists checks silently
+      // Use setTimeout so it doesn't block the calling action
+      setTimeout(()=>loadLibrary(),100);
+    }
+    return p === 'granted';
+  } catch { return false; }
+}
+
+function updateFolderUI() {
+  const hasFolderPicked = !!dirHandle;
+  document.getElementById('fp-shared').classList.toggle('show', !hasFolderPicked);
+  document.getElementById('folder-btn-name').textContent = hasFolderPicked ? dirHandle.name : 'Download Folder';
+}
+
+async function folderPillClick() {
+  if (!dirHandle) { pickFolder(); return; }
+  // Check current permission state
+  let p = 'granted';
+  try { p = await dirHandle.queryPermission({mode:'readwrite'}); } catch {}
+  if (p !== 'granted') {
+    // User gesture — safe to call requestPermission now
+    try { p = await dirHandle.requestPermission({mode:'readwrite'}); } catch {}
+    if (p === 'granted') {
+      // Permission just granted — refresh everything
+      await loadLibrary();
+      await scanFolder();
+    }
+  } else {
+    showFolderInfo();
+  }
+}
+
+function showFolderInfo() {
+  document.getElementById('folder-modal-msg').textContent =
+    `Folder: "${dirHandle?.name || '?'}" — EPUBs are saved here on your device.`;
+  document.getElementById('folder-modal').classList.remove('hidden');
+}
+
+function openFolderNative() {
+  // Web can't open OS file explorer directly; show a tip instead
+  if (dirHandle) {
+    alert(`Your EPUBs are in the folder:\n"${dirHandle.name}"\n\nOpen it from your device's file manager or Downloads.`);
+  }
+}
+
+async function saveEpubToFolder(filename, buffer) {
+  // Cache in IDB so future reads don't need folder permission
+  IDB.saveEpub(filename, buffer).catch(()=>{});
+  if (!dirHandle) throw new Error('No folder selected — pick a folder first');
+  if (!await ensurePerm()) throw new Error('Folder permission denied');
+  const fh = await dirHandle.getFileHandle(filename, {create:true});
+  const w = await fh.createWritable();
+  await w.write(buffer);
+  await w.close();
+}
+
+async function readEpubFromFolder(filename) {
+  // Check IDB cache first — no file permission required
+  const cached = await IDB.loadEpub(filename);
+  if (cached) return cached;
+  // Fall back to folder (needs permission — will prompt if not granted)
+  if (!dirHandle) return null;
+  if (!await ensurePerm()) return null;
+  try {
+    const fh = await dirHandle.getFileHandle(filename);
+    const f = await fh.getFile();
+    const buf = await f.arrayBuffer();
+    // Cache for future reads (silent, don't block)
+    IDB.saveEpub(filename, buf).catch(()=>{});
+    return buf;
+  } catch { return null; }
+}
+
+async function fileExists(filename) {
+  if (!dirHandle) return false;
+  try {
+    const p = await dirHandle.queryPermission({mode:'readwrite'});
+    // If permission not yet granted, assume file exists (optimistic).
+    // Actual check runs after user grants permission via tap.
+    if (p !== 'granted') return true;
+    await dirHandle.getFileHandle(filename);
+    return true;
+  } catch(e) {
+    // NotFoundError = genuinely deleted. Other errors = treat as exists.
+    return e.name !== 'NotFoundError';
+  }
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let jobs=[], processing=false, cancelled=false;
+let allBooks=[], filteredBooks=[];
+let selectMode=false, selected=new Set();
+let pendingRedownUrl=null;
+
+// ─── Mobile ───────────────────────────────────────────────────────────────────
+function isMob(){return window.innerWidth<=700}
+function setTab(tab, persist=true) {
+  if(!isMob()) return;
+  const isLib = tab==='library';
+  document.getElementById('sidebar').classList.toggle('mob-on', !isLib);
+  document.getElementById('ttab-lib').classList.toggle('active', isLib);
+  document.getElementById('ttab-dl').classList.toggle('active', !isLib);
+  document.getElementById('r2-lib').style.display = isLib ? 'flex' : 'none';
+  document.getElementById('r2-dl').style.display  = isLib ? 'none' : 'flex';
+  // FAB only visible on library tab
+  document.getElementById('fab-dl').style.display = isLib ? 'flex' : 'none';
+  if(persist) localStorage.setItem('activeTab', tab);
+}
+window.addEventListener('resize',()=>{ if(!isMob()){document.getElementById('sidebar').classList.remove('mob-on');document.getElementById('r2-lib').style.display='flex';document.getElementById('r2-dl').style.display='none';} });
+
+// ─── Queue ────────────────────────────────────────────────────────────────────
+function slug(url){return url.replace(/^https?:\/\/(www\.)?wattpad\.com\//,'').replace(/story\//,'').slice(0,40)}
+function bsHtml(st){
+  const m={pending:['bs-q','Queued'],expanding:['bs-exp','Expanding…'],downloading:['bs-dl','Downloading…'],
+    done:['bs-done','Done'],error:['bs-err','Error'],skipped:['bs-skip','Already saved'],cancelled:['bs-can','Cancelled']};
+  const [cls,label]=m[st]||['bs-q','?'];
+  return `<span class="bs ${cls}"><span class="bsdot"></span>${label}</span>`;
+}
+function renderQueue(){
+  const qw=document.getElementById('qwrap');
+  if(!jobs.length){qw.classList.remove('on');updatePip();return;}
+  qw.classList.add('on');
+  document.getElementById('q-list').innerHTML=jobs.map(j=>`
+    <div class="qjob">
+      <div class="qjob-row"><span class="qjob-name">${esc(j.title||slug(j.url))}</span>${bsHtml(j.status)}</div>
+      ${j.error?`<div class="qjob-err">${esc(j.error)}</div>`:''}
+      ${j.status==='downloading'?`<div class="qbar"><div class="qbar-fill" style="width:${j.pct||0}%"></div></div>`:''}
+    </div>`).join('');
+  updatePip();
+}
+function updatePip(){
+  const n=jobs.filter(j=>['pending','downloading','expanding'].includes(j.status)).length;
+  const pip=document.getElementById('mnav-pip');
+  pip.textContent=n; pip.style.display=n?'':'none';
+  const fp=document.getElementById('fab-pip');
+  if(fp){fp.textContent=n;fp.style.display=n?'':'none';}
+}
+function updateDlStatus(){
+  const active=jobs.filter(j=>['downloading','expanding'].includes(j.status));
+  const done=jobs.filter(j=>['done','skipped'].includes(j.status));
+  const st=document.getElementById('dl-status');
+  const btn=document.getElementById('btn-dl');
+  if(active.length){
+    st.classList.add('on');
+    document.getElementById('dl-status-txt').textContent=`${done.length}/${jobs.length} done`;
+    btn.classList.add('addmore');
+    btn.innerHTML=`<svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add More`;
+  } else {
+    st.classList.remove('on');
+    btn.classList.remove('addmore');
+    btn.innerHTML=`<svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg> Download`;
+  }
+}
+function cancelAll(){
+  cancelled=true; processing=false;
+  jobs.forEach(j=>{if(['pending','downloading','expanding'].includes(j.status))j.status='cancelled';});
+  renderQueue(); updateDlStatus();
+}
+function clearDone(){
+  jobs=jobs.filter(j=>!['done','error','skipped','cancelled'].includes(j.status));
+  renderQueue(); updateDlStatus();
+}
+
+// ─── URL parsing ──────────────────────────────────────────────────────────────
+function parseUrls(text){return[...new Set(text.split('\n').map(l=>l.trim()).filter(l=>l.includes('wattpad.com/')))]}
+function urlType(url){
+  if(/wattpad\.com\/list\/\d+/.test(url)) return 'list';
+  if(/wattpad\.com\/user\//.test(url)) return 'user';
+  return 'story';
+}
+function onTaInput(){
+  const n=parseUrls(document.getElementById('bulk-urls').value).length;
+  document.getElementById('dl-cnt').textContent=n?`${n} URL${n>1?'s':''}` :'';
+}
+
+// ─── Download ─────────────────────────────────────────────────────────────────
+async function startDownload(){
+  if(!dirHandle){
+    if(!confirm('No folder selected. Pick one now?')) return;
+    await pickFolder();
+    if(!dirHandle) return;
+  }
+  const urls=parseUrls(document.getElementById('bulk-urls').value);
+  if(!urls.length) return;
+  cancelled=false;
+  jobs.push(...urls.map(url=>({url,status:'pending',pct:0,title:'',error:''})));
+  document.getElementById('bulk-urls').value='';
+  document.getElementById('dl-cnt').textContent='';
+  renderQueue(); updateDlStatus();
+  if(isMob()) setTab('download', true);
+  if(!processing) processQueue();
+}
+
+async function processQueue(){
+  processing=true;
+  for(const job of jobs){
+    if(cancelled||job.status!=='pending') continue;
+    const type=urlType(job.url);
+    if(type==='list'||type==='user'){
+      job.status='expanding'; renderQueue();
+      try{
+        const r=await fetch(`/api/parse-list?url=${encodeURIComponent(job.url)}`);
+        const d=await r.json();
+        if(!r.ok) throw new Error(d.error||'Parse failed');
+        const newUrls=(d.urls||[]).filter(u=>!jobs.find(j=>j.url===u));
+        job.status='done'; job.title=`List (${(d.urls||[]).length})`;
+        jobs.push(...newUrls.map(u=>({url:u,status:'pending',pct:0,title:'',error:''})));
+        renderQueue(); updateDlStatus(); continue;
+      }catch(e){job.status='error';job.error=e.message;renderQueue();continue;}
+    }
+    if(await IDB.has(job.url)){job.status='skipped';renderQueue();continue;}
+    job.status='downloading'; job.pct=5; renderQueue(); updateDlStatus();
+    try{
+      const res=await fetch(`/api/download?url=${encodeURIComponent(job.url)}`);
+      job.pct=60; renderQueue();
+      if(!res.ok){
+        const err=await res.json().catch(()=>({error:`HTTP ${res.status}`}));
+        throw new Error(err.error||'Download failed');
+      }
+      const title   =decodeURIComponent(res.headers.get('X-Story-Title')||'');
+      const author  =decodeURIComponent(res.headers.get('X-Story-Author')||'');
+      const cover   =decodeURIComponent(res.headers.get('X-Story-Cover')||'');
+      const filename=decodeURIComponent(res.headers.get('X-Story-Filename')||'story.epub');
+      const buffer  =await res.arrayBuffer();
+      job.pct=85; renderQueue();
+      await saveEpubToFolder(filename, buffer);
+      await IDB.save({url:job.url, title, author, cover, filename, addedAt:Date.now(), size:buffer.byteLength});
+      job.status='done'; job.pct=100; job.title=title;
+      renderQueue(); await loadLibrary();
+      if(!cancelled) await new Promise(r=>setTimeout(r,3000));
+    }catch(e){job.status='error';job.error=e.message;renderQueue();}
+  }
+  processing=false; updateDlStatus();
+}
+
+// ─── Library ──────────────────────────────────────────────────────────────────
+async function loadLibrary(){
+  const raw=(await IDB.getAll()).sort((a,b)=>b.addedAt-a.addedAt);
+
+  // Deduplicate by filename — prefer Wattpad URL over scanned file: entry.
+  // Delete shadow duplicates from IDB so they never reappear.
+  const seenFn=new Map(), toDelete=[];
+  for(const b of raw){
+    if(!b.filename){continue;}
+    if(!seenFn.has(b.filename)){
+      seenFn.set(b.filename,b);
+    } else {
+      const prev=seenFn.get(b.filename);
+      const bIsFile=b.url.startsWith('file:');
+      const prevIsFile=prev.url.startsWith('file:');
+      if(bIsFile&&!prevIsFile){ toDelete.push(b.url); }          // b is scan shadow — drop it
+      else if(!bIsFile&&prevIsFile){ toDelete.push(prev.url); seenFn.set(b.filename,b); } // prev was scan — replace
+      else { toDelete.push(b.url); }                              // both same type — keep first
+    }
+  }
+  if(toDelete.length) await Promise.all(toDelete.map(u=>IDB.del(u)));
+
+  allBooks=(toDelete.length?(await IDB.getAll()).sort((a,b)=>b.addedAt-a.addedAt):raw.filter(b=>!toDelete.includes(b.url)));
+  // Check file existence in parallel
+  await Promise.all(allBooks.map(async b=>{ b._exists=await fileExists(b.filename); }));
+  filterBooks();
+  const badge=document.getElementById('lib-badge');
+  if(badge){badge.textContent=allBooks.length;badge.style.display=allBooks.length?'block':'none';}
+  renderContinueReading();
+}
+
+function filterBooks(){
+  const q=(document.getElementById('lib-search').value||'').toLowerCase();
+  filteredBooks=q?allBooks.filter(b=>(b.title+b.author).toLowerCase().includes(q)):allBooks;
+  renderGrid();
+}
+
+function renderGrid(){
+  const wrap=document.getElementById('cov-wrap');
+  const empty=document.getElementById('empty-state');
+  if(!filteredBooks.length){wrap.style.display='none';empty.style.display='';return;}
+  empty.style.display='none'; wrap.style.display='';
+  const ph=`<div class="book-ph"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>`;
+  document.getElementById('cov-grid').innerHTML=filteredBooks.map(b=>{
+    const sm=selectMode?'sel-mode':'';
+    const sel=selected.has(b.url)?'selected':'';
+    const mis=!b._exists?'missing':'';
+    const covSrc=b.cover?(b.cover.startsWith('data:')?b.cover:`/api/proxy-img?url=${encodeURIComponent(b.cover)}`):null;
+    const cov=covSrc
+      ?`<img class="book-cover" src="${esc(covSrc)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="book-ph" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>`
+      :ph;
+    return `<div class="book-card ${sm} ${sel} ${mis}" data-url="${esc(b.url)}">
+      ${cov}
+      <div class="book-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <button class="book-del" data-url="${esc(b.url)}" title="Remove">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+      <div class="book-info">
+        <div class="book-title">${esc(b.title||'Untitled')}</div>
+        <div class="book-author">${esc(b.author||'')}</div>
+        ${!b._exists?'<div class="book-missing">⚠ File deleted</div>':''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('#cov-grid .book-card').forEach(card=>{
+    card.addEventListener('click',e=>{
+      if(e.target.closest('.book-del')) return;
+      const url=card.dataset.url;
+      if(selectMode){ toggleSelect(url); return; }
+      openBook(url);
+    });
+    let pt;
+    card.addEventListener('touchstart',()=>{pt=setTimeout(()=>{if(!selectMode){enterSelectMode();toggleSelect(card.dataset.url);}},600);},{passive:true});
+    card.addEventListener('touchend',()=>clearTimeout(pt),{passive:true});
+    card.addEventListener('touchmove',()=>clearTimeout(pt),{passive:true});
+  });
+  document.querySelectorAll('.book-del').forEach(btn=>{
+    btn.addEventListener('click',e=>{e.stopPropagation();delBook(btn.dataset.url);});
+  });
+}
+
+// ─── Select ───────────────────────────────────────────────────────────────────
+function toggleSelectMode(){selectMode?exitSelectMode():enterSelectMode();}
+function enterSelectMode(){
+  selectMode=true; selected.clear();
+  document.getElementById('btn-select').classList.add('active');
+  document.getElementById('select-bar').classList.add('on');
+  updateSelCount(); renderGrid();
+}
+function exitSelectMode(){
+  selectMode=false; selected.clear();
+  document.getElementById('btn-select').classList.remove('active');
+  document.getElementById('select-bar').classList.remove('on');
+  renderGrid();
+}
+function toggleSelect(url){selected.has(url)?selected.delete(url):selected.add(url);updateSelCount();renderGrid();}
+function selectAll(){filteredBooks.forEach(b=>selected.add(b.url));updateSelCount();renderGrid();}
+function updateSelCount(){document.getElementById('sel-count').textContent=`${selected.size} selected`;}
+async function deleteSelected(){
+  if(!selected.size) return;
+  if(!confirm(`Remove ${selected.size} book${selected.size>1?'s':''} from library?\n(Files in folder are NOT deleted.)`)) return;
+  await Promise.all([...selected].map(url=>IDB.del(url)));
+  localStorage.setItem('rh',JSON.stringify(getHistory().filter(h=>!selected.has(h.url))));
+  exitSelectMode(); await loadLibrary();
+}
+async function delBook(url){
+  if(!confirm('Remove from library?\n(File in folder is NOT deleted.)')) return;
+  const meta=await IDB.get(url);
+  await IDB.del(url);
+  if(meta?.filename) IDB.delEpub(meta.filename).catch(()=>{});
+  localStorage.setItem('rh',JSON.stringify(getHistory().filter(h=>h.url!==url)));
+  await loadLibrary();
+}
+
+// ─── Continue Reading ─────────────────────────────────────────────────────────
+function getHistory(){try{return JSON.parse(localStorage.getItem('rh')||'[]')}catch{return []}}
+function addHistory(url,title,cover,author){
+  let h=getHistory().filter(x=>x.url!==url);
+  h.unshift({url,title,cover,author});
+  localStorage.setItem('rh',JSON.stringify(h.slice(0,20)));
+}
+function renderContinueReading(){
+  const wrap=document.getElementById('cr-wrap');
+  const h=getHistory().filter(x=>allBooks.find(b=>b.url===x.url&&b._exists));
+  if(!h.length){wrap.innerHTML='';return;}
+  const ph=`<div class="cr-ph"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>`;
+  wrap.innerHTML=`<div class="cr-section"><div class="cr-label">CONTINUE READING</div>
+    <div class="cr-strip">${h.slice(0,12).map(x=>`
+      <div class="cr-book" data-url="${esc(x.url)}">
+        ${x.cover?(()=>{const s=x.cover.startsWith('data:')?x.cover:`/api/proxy-img?url=${encodeURIComponent(x.cover)}`;return`<img class="cr-cover" src="${esc(s)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="cr-ph" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>`;})():ph}
+        <div class="cr-name">${esc(x.title||'Untitled')}</div>
+      </div>`).join('')}
+    </div></div>`;
+  wrap.querySelectorAll('.cr-book').forEach(c=>c.addEventListener('click',()=>openBook(c.dataset.url)));
+}
+
+// ─── Open Book ────────────────────────────────────────────────────────────────
+async function openBook(url){
+  const meta=await IDB.get(url);
+  if(!meta) return;
+
+  // Show reader immediately — don't wait for EPUB to load
+  readerMeta=meta; readerChapters=[]; readerIdx=0;
+  document.getElementById('reader-title').textContent=meta.title||'Untitled';
+  document.getElementById('reader-author').textContent=meta.author||'';
+  document.getElementById('reader-loc').textContent='…';
+  document.getElementById('reader-overlay').classList.remove('hidden');
+  document.getElementById('reader-area').innerHTML=
+    '<div class="reader-loading"><div class="reader-spin"></div><span>Loading…</span></div>';
+
+  const buffer=await readEpubFromFolder(meta.filename);
+  if(!buffer){
+    document.getElementById('reader-overlay').classList.add('hidden');
+    document.getElementById('reader-area').innerHTML='';
+    if(url.startsWith('file:')||url.startsWith('local:')){
+      alert(`File "${meta.filename}" not found in folder. It may have been moved or deleted.`);
+    } else {
+      pendingRedownUrl=url;
+      document.getElementById('redown-msg').textContent=
+        `"${meta.title||'This book'}" was deleted from your folder "${dirHandle?.name||'?'}". Re-download it?`;
+      document.getElementById('redown-modal').classList.remove('hidden');
+    }
+    return;
+  }
+  addHistory(url,meta.title,meta.cover,meta.author);
+  openReader(meta,buffer);
+}
+function closeModal(){pendingRedownUrl=null;document.getElementById('redown-modal').classList.add('hidden');}
+function confirmRedown(){
+  const url=pendingRedownUrl; closeModal();
+  if(!url) return;
+  cancelled=false;
+  jobs.unshift({url,status:'pending',pct:0,title:'',error:''});
+  renderQueue(); updateDlStatus();
+  if(!processing) processQueue();
+}
+
+// ─── Reader (JSZip-based, no epub.js) ────────────────────────────────────────
+let readerChapters=[], readerChapterTitles=[], readerIdx=0, readerMeta=null;
+
+async function openReader(meta, buffer) {
+  // Overlay + spinner already shown by openBook (or onLocalEpubPicked for local files)
+  readerMeta=meta; readerChapters=[]; readerChapterTitles=[]; readerIdx=0;
+  document.getElementById('reader-title').textContent=meta.title||'Untitled';
+  document.getElementById('reader-author').textContent=meta.author||'';
+  document.getElementById('reader-loc').textContent='…';
+  document.getElementById('reader-overlay').classList.remove('hidden');
+  const area=document.getElementById('reader-area');
+  if(!area.querySelector('.reader-loading')){
+    area.innerHTML='<div class="reader-loading"><div class="reader-spin"></div><span>Loading…</span></div>';
+  }
+
+  try {
+    const zip=await JSZip.loadAsync(buffer);
+
+    // 1. Find OPF via container.xml
+    const containerXml=await zip.file('META-INF/container.xml').async('text');
+    const opfPath=containerXml.match(/full-path="([^"]+)"/i)?.[1];
+    if(!opfPath) throw new Error('No OPF path in container.xml');
+    const opfDir=opfPath.includes('/')?opfPath.substring(0,opfPath.lastIndexOf('/')+1):'';
+    const opfXml=await zip.file(opfPath).async('text');
+
+    // 2. Parse manifest + spine
+    // NOTE: getElementsByTagName is namespace-agnostic — querySelectorAll fails on OPF XML with default namespace
+    const opfDoc=new DOMParser().parseFromString(opfXml,'application/xml');
+    const manifest={};
+    [...opfDoc.getElementsByTagName('item')].forEach(el=>{
+      manifest[el.getAttribute('id')]={href:el.getAttribute('href'),type:el.getAttribute('media-type')||''};
+    });
+    const spineRefs=[...opfDoc.getElementsByTagName('itemref')].map(r=>r.getAttribute('idref'));
+
+    // 2b. Extract chapter titles from NCX (toc.ncx) → map href → title
+    const navTitleMap={};
+    try{
+      const ncxItem=Object.values(manifest).find(m=>m.type&&m.type.includes('ncx'));
+      if(ncxItem){
+        const ncxPath=opfDir+ncxItem.href;
+        const ncxXml=await (zip.file(ncxPath)||zip.file(ncxItem.href))?.async('text');
+        if(ncxXml){
+          const ncxDoc=new DOMParser().parseFromString(ncxXml,'application/xml');
+          [...ncxDoc.getElementsByTagName('navPoint')].forEach(np=>{
+            const src=np.getElementsByTagName('content')[0]?.getAttribute('src')?.split('#')[0]||'';
+            const text=np.getElementsByTagName('text')[0]?.textContent?.trim()||'';
+            if(src&&text){navTitleMap[src]=text;navTitleMap[src.split('/').pop()]=text;}
+          });
+        }
+      }
+    }catch{}
+
+    // 3. Pre-cache all images as data URLs (blob: blocked by CSP in iframes)
+    const imgCache={};
+    for(const [path,file] of Object.entries(zip.files)){
+      if(!/\.(png|jpe?g|gif|webp|svg)$/i.test(path)) continue;
+      try{
+        const ab=await file.async('arraybuffer');
+        const ext=path.split('.').pop().toLowerCase();
+        const mime=ext==='svg'?'image/svg+xml':ext==='gif'?'image/gif':ext==='webp'?'image/webp':ext.startsWith('jp')?'image/jpeg':'image/png';
+        const dataUrl=await new Promise(res=>{const fr=new FileReader();fr.onload=e=>res(e.target.result);fr.readAsDataURL(new Blob([ab],{type:mime}));});
+        imgCache[path]=dataUrl;
+        imgCache[path.split('/').pop()]=dataUrl;
+      }catch{}
+    }
+
+    // 4. Extract chapters in spine order
+    for(const idref of spineRefs){
+      const item=manifest[idref];
+      if(!item||!(item.type.includes('html')||item.type.includes('xml'))) continue;
+      const rawHref=item.href.split('#')[0];
+      const fullPath=opfDir+rawHref;
+      const file=zip.file(fullPath)||zip.file(rawHref)||zip.file(decodeURIComponent(fullPath));
+      if(!file) continue;
+      let html=await file.async('text');
+      const chDir=fullPath.includes('/')?fullPath.substring(0,fullPath.lastIndexOf('/')+1):'';
+
+      // Strip external stylesheet links (they 404 when loaded via srcdoc against the Vercel origin)
+      html=html.replace(/<link[^>]+rel=["']?stylesheet["']?[^>]*\/?>/gi,'');
+
+      // Replace image srcs
+      html=html.replace(/(<img[^>]+src=")([^"#]+)(["#])/gi,(_,pre,src,post)=>{
+        if(src.startsWith('data:')||src.startsWith('http')) return pre+src+post;
+        const abs=chDir+src;
+        return pre+(imgCache[abs]||imgCache[src]||imgCache[src.split('/').pop()]||src)+post;
+      });
+
+      // Inject styles
+      const style=`<style>
+        *{box-sizing:border-box}
+        body{font-family:Georgia,'Times New Roman',serif;margin:0 auto;padding:2em 2.5em;line-height:1.85;font-size:17px;color:#1c1917;background:#fff;max-width:680px;word-wrap:break-word}
+        p{margin:0 0 .9em;text-indent:1.5em}p:first-of-type,h1+p,h2+p,h3+p{text-indent:0}
+        h1,h2,h3,h4{margin:1.3em 0 .5em;line-height:1.3;font-family:Georgia,serif}
+        img{max-width:100%;height:auto;display:block;margin:1em auto}
+        a{color:#f4622a;text-decoration:none}
+        @media(max-width:500px){body{padding:1.2em 1.3em;font-size:16px}}
+      </style>`;
+      html=html.includes('</head>')?html.replace('</head>',style+'</head>'):style+html;
+      // Extract chapter title: NCX → <title> tag → <h1> tag → fallback
+      const chTitle=navTitleMap[rawHref]||navTitleMap[rawHref.split('/').pop()]
+        ||(html.match(/<title[^>]*>([^<]+)<\/title>/i)||[])[1]?.trim()
+        ||(html.match(/<h[123][^>]*>([^<]+)<\/h[123]>/i)||[])[1]?.trim()
+        ||`Chapter ${readerChapters.length+1}`;
+      readerChapterTitles.push(chTitle);
+      readerChapters.push(html);
+    }
+
+    if(!readerChapters.length) throw new Error('No readable chapters found in this EPUB');
+    const saved=parseInt(localStorage.getItem('rp:'+meta.url)||'0');
+    showChapter(isNaN(saved)?0:Math.min(saved,readerChapters.length-1));
+
+  }catch(e){
+    area.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:2em;text-align:center"><div style="color:#dc2626;font-size:15px;font-weight:800">Could not open EPUB</div><div style="color:#78716c;font-size:13px">${esc(e.message)}</div></div>`;
+    console.error('[reader]',e);
+  }
+}
+
+function showChapter(idx){
+  readerIdx=Math.max(0,Math.min(idx,readerChapters.length-1));
+  if(readerMeta?.url) localStorage.setItem('rp:'+readerMeta.url,readerIdx);
+  const html=readerChapters[readerIdx];
+  const area=document.getElementById('reader-area');
+  const iframe=document.createElement('iframe');
+  iframe.style.cssText='width:100%;height:100%;border:none;display:block';
+  // srcdoc = same-origin → can access contentDocument for touch events
+  iframe.srcdoc=html;
+  // Swipe detection: attach to iframe contentDocument after load
+  // (iframe swallows touch events from parent, but srcdoc is same-origin so we can listen inside)
+  iframe.addEventListener('load',()=>{
+    const doc=iframe.contentDocument;
+    if(!doc) return;
+    let tx=0,ty=0,ts=0;
+    doc.addEventListener('touchstart',e=>{
+      tx=e.touches[0].clientX;ty=e.touches[0].clientY;ts=Date.now();
+    },{passive:true});
+    doc.addEventListener('touchend',e=>{
+      const dx=e.changedTouches[0].clientX-tx;
+      const dy=e.changedTouches[0].clientY-ty;
+      const dt=Date.now()-ts;
+      // Swipe: horizontal dominant, min 50px, max 500ms
+      if(dt<500&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){
+        dx<0?readerNext():readerPrev();
+      }
+    },{passive:true});
+  });
+  area.innerHTML='';
+  area.appendChild(iframe);
+  document.getElementById('reader-loc').textContent=`${readerIdx+1} / ${readerChapters.length}`;
+}
+
+function closeReader(){
+  closeToc();
+  document.getElementById('reader-overlay').classList.add('hidden');
+  document.getElementById('reader-area').innerHTML='';
+  readerChapters=[]; readerChapterTitles=[]; readerMeta=null;
+  renderContinueReading();
+}
+function readerPrev(){if(readerChapters.length) showChapter(readerIdx-1);}
+function readerNext(){if(readerChapters.length) showChapter(readerIdx+1);}
+
+// ─── TOC ─────────────────────────────────────────────────────────────────────
+function openToc(){
+  if(!readerChapters.length) return;
+  const list=document.getElementById('toc-list');
+  list.innerHTML=readerChapters.map((_,i)=>`
+    <div class="toc-item${i===readerIdx?' cur':''}" onclick="goToChapter(${i})">
+      <span class="toc-num">${i+1}</span>
+      <span class="toc-name">${esc(readerChapterTitles[i]||`Chapter ${i+1}`)}</span>
+    </div>`).join('');
+  document.getElementById('toc-bg').classList.add('open');
+  document.getElementById('toc-panel').classList.add('open');
+  // Scroll current chapter into view
+  setTimeout(()=>{
+    const cur=list.querySelector('.toc-item.cur');
+    if(cur) cur.scrollIntoView({block:'center',behavior:'instant'});
+  },50);
+}
+function closeToc(){
+  document.getElementById('toc-bg').classList.remove('open');
+  document.getElementById('toc-panel').classList.remove('open');
+}
+function goToChapter(idx){ closeToc(); showChapter(idx); }
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('reader-overlay').classList.contains('hidden')) return;
+  if(e.key==='Escape'){if(document.getElementById('toc-panel').classList.contains('open'))closeToc();else closeReader();return;}
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') readerNext();
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') readerPrev();
+});
+
+// ─── Open local .epub file ────────────────────────────────────────────────────
+function triggerFileOpen(){document.getElementById('epub-file-input').value='';document.getElementById('epub-file-input').click();}
+function onLocalEpubPicked(e){
+  const file=e.target.files[0];
+  if(!file) return;
+  // Show reader immediately
+  document.getElementById('reader-title').textContent=file.name.replace(/\.epub$/i,'');
+  document.getElementById('reader-author').textContent='';
+  document.getElementById('reader-loc').textContent='…';
+  document.getElementById('reader-overlay').classList.remove('hidden');
+  document.getElementById('reader-area').innerHTML=
+    '<div class="reader-loading"><div class="reader-spin"></div><span>Loading…</span></div>';
+  const reader=new FileReader();
+  reader.onload=ev=>openReader({title:file.name.replace(/\.epub$/i,''),author:'',url:'local:'+file.name},ev.target.result);
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── Scan folder for existing EPUBs ──────────────────────────────────────────
+async function scanFolder(){
+  if(!dirHandle) return;
+  try{
+    const perm=await dirHandle.queryPermission({mode:'readwrite'});
+    if(perm!=='granted') return;
+  }catch{return;}
+  const existing=new Set((await IDB.getAll()).map(b=>b.filename));
+  let added=false;
+  try{
+    for await(const entry of dirHandle.values()){
+      if(entry.kind!=='file'||!entry.name.toLowerCase().endsWith('.epub')) continue;
+      if(existing.has(entry.name)) continue;
+      try{
+        const file=await entry.getFile();
+        const buffer=await file.arrayBuffer();
+        const meta=await extractEpubMeta(buffer);
+        IDB.saveEpub(entry.name, buffer).catch(()=>{});
+        await IDB.save({
+          url:'file:'+entry.name,
+          title:meta.title||entry.name.replace(/\.epub$/i,''),
+          author:meta.author||'',
+          cover:meta.cover||'',
+          filename:entry.name,
+          addedAt:file.lastModified||Date.now(),
+          size:file.size,
+          source:'scan'
+        });
+        added=true;
+      }catch{}
+    }
+    if(added) await loadLibrary();
+  }catch(e){console.error('[scan]',e);}
+}
+
+async function extractEpubMeta(buffer){
+  try{
+    const zip=await JSZip.loadAsync(buffer);
+    const cx=await zip.file('META-INF/container.xml').async('text');
+    const opfPath=cx.match(/full-path="([^"]+)"/i)?.[1];
+    if(!opfPath) return {};
+    const opfDir=opfPath.includes('/')?opfPath.substring(0,opfPath.lastIndexOf('/')+1):'';
+    const opfXml=await zip.file(opfPath).async('text');
+    const doc=new DOMParser().parseFromString(opfXml,'application/xml');
+    // getElementsByTagName works across namespaces; querySelectorAll doesn't on XML default ns
+    const title=doc.getElementsByTagName('dc:title')[0]?.textContent?.trim()
+              ||doc.getElementsByTagName('title')[0]?.textContent?.trim()||'';
+    const author=doc.getElementsByTagName('dc:creator')[0]?.textContent?.trim()
+               ||doc.getElementsByTagName('creator')[0]?.textContent?.trim()||'';
+    // Extract cover image → data URL
+    let cover='';
+    try{
+      const items=[...doc.getElementsByTagName('item')];
+      // Priority 1: properties="cover-image" (EPUB3 / our generated EPUBs)
+      let coverItem=items.find(el=>(el.getAttribute('properties')||'').includes('cover-image'));
+      // Priority 2: <meta name="cover" content="item-id"> (EPUB2/Kindle legacy)
+      if(!coverItem){
+        const metaEls=[...doc.getElementsByTagName('meta')];
+        const metaCover=metaEls.find(m=>m.getAttribute('name')==='cover');
+        if(metaCover){
+          const covId=metaCover.getAttribute('content');
+          coverItem=items.find(el=>el.getAttribute('id')===covId);
+        }
+      }
+      // Priority 3: manifest item id or href contains "cover" and is an image
+      if(!coverItem){
+        coverItem=items.find(el=>{
+          const mt=el.getAttribute('media-type')||'';
+          const id=el.getAttribute('id')||'';
+          const href=el.getAttribute('href')||'';
+          return mt.startsWith('image')&&(/cover/i.test(id)||/cover/i.test(href));
+        });
+      }
+      if(coverItem){
+        const href=coverItem.getAttribute('href');
+        const fullPath=opfDir+href;
+        const f=zip.file(fullPath)||zip.file(href);
+        if(f){
+          const ab=await f.async('arraybuffer');
+          const ext=(href.split('.').pop()||'').toLowerCase().split('?')[0];
+          const mime=ext==='png'?'image/png':ext==='gif'?'image/gif':ext==='webp'?'image/webp':'image/jpeg';
+          cover=await new Promise(res=>{
+            const fr=new FileReader();
+            fr.onload=e=>res(e.target.result);
+            fr.readAsDataURL(new Blob([ab],{type:mime}));
+          });
+        }
+      }
+    }catch{}
+    return{title,author,cover};
+  }catch{return{};}}
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+(async()=>{
+  await IDB.init();
+  updateFolderUI();
+  await tryRestoreHandle();
+  // Restore last active tab — default is download
+  setTab(localStorage.getItem('activeTab')||'download', false);
+  await loadLibrary();
+  await scanFolder();
+})();
+</script>
+</body>
+</html>
